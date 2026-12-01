@@ -40,6 +40,7 @@ DBOUT="$GAMEDIR/data/std-db.new"
 # and you must include "-sport PORTNUM" for each SSL port.
 #
 PORTS="-port 4201"
+SPORTS="-sport 4202"
 
 #
 # This is the name of the fbmuck program to run.  You probably don't want to
@@ -149,4 +150,4 @@ touch $RESTARTS_LOGFILE
 echo "$(date +%Y-%m-%dT%H:%M:%S): $(who am i)" >> $RESTARTS_LOGFILE
 
 # echo "Server started at: $(date)"
-exec $SERVER -nodetach -gamedir $GAMEDIR -dbin $DBIN -dbout $DBOUT $PORTS
+exec $SERVER -nodetach -gamedir $GAMEDIR -dbin $DBIN -dbout $DBOUT $SP0RTS $PORTS
