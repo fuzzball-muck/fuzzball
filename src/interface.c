@@ -4105,7 +4105,7 @@ shovechars()
     struct descriptor_data *dnext;
     struct descriptor_data *newd;
     struct timeval sel_in, sel_out;
-    int avail_descriptors;
+    long avail_descriptors;
 
     listen_bound_sockets();
 
@@ -4964,46 +4964,67 @@ max_open_files(void)
      *       be abstracted into config.h or something.  Instead of checking
      *       for system defines here, we should boil this down into
      *       something like #if USE_SYSCONF ... then do the RLIMIT_NOFILE
-     *       vs. RLIMIT_OFILE "we be BSD" stuff config.h rather than inline
-     *       here.
+     *       vs. RLIMIT_OFILE stuff config.h rather than inline here.
      */
 
-    /* Use POSIX.1 method, sysconf() */
-#if defined(_SC_OPEN_MAX) && !defined(USE_RLIMIT)
-    /*
-     * POSIX.1 code.
-     */
-    return sysconf(_SC_OPEN_MAX);
-#else/* !POSIX */
-# if defined(USE_RLIMIT) && (defined(RLIMIT_NOFILE) || defined(RLIMIT_OFILE))
-#  ifndef RLIMIT_NOFILE
-#   define RLIMIT_NOFILE RLIMIT_OFILE /* We Be BSD! */
-#  endif /* !RLIMIT_NOFILE */
-    /*
-     * get/setrlimit() code.
-     */
+#if defined(USE_RLIMIT) && (defined(RLIMIT_NOFILE) || defined(RLIMIT_OFILE))
+# if !defined(RLIMIT_NOFILE)
+#  define RLIMIT_NOFILE RLIMIT_OFILE
+# endif
     struct rlimit file_limit;
 
-    getrlimit(RLIMIT_NOFILE, &file_limit); /* Whats the limit? */
+    if (getrlimit(RLIMIT_NOFILE, &file_limit) == 0) {
+        if (file_limit.rlim_cur < file_limit.rlim_max) {
+            rlim_t target = file_limit.rlim_max;
+# ifdef RLIM_INFINITY
+            if (target == RLIM_INFINITY) {
+                target = file_limit.rlim_cur;
+            }
+# endif
+            if (target > file_limit.rlim_cur) {
+                file_limit.rlim_cur = target;
+                setrlimit(RLIMIT_NOFILE, &file_limit);
+                getrlimit(RLIMIT_NOFILE, &file_limit);
+            }
+        }
 
-    if (file_limit.rlim_cur < file_limit.rlim_max) { /* if not at max... */
-        file_limit.rlim_cur = file_limit.rlim_max; /* ...set to max. */
-        setrlimit(RLIMIT_NOFILE, &file_limit);
-        getrlimit(RLIMIT_NOFILE, &file_limit); /* See what we got. */
+# ifdef RLIM_INFINITY
+        if (file_limit.rlim_cur != RLIM_INFINITY)
+# endif
+        {
+            long cur = (long) file_limit.rlim_cur;
+            if (cur > 0) {
+                return cur;
+            }
+        }
     }
+#endif
 
-    return (long) file_limit.rlim_cur;
+#if defined(_SC_OPEN_MAX)
+    {
+        long sc_open_max = sysconf(_SC_OPEN_MAX);
+        if (sc_open_max > 0) {
+            return sc_open_max;
+        }
+    }
+#endif
 
-# elif WIN32 /* !RLIMIT && WIN32 */
-    return FD_SETSIZE;
-# else /* !RLIMIT && !WIN32 */
-    /*
-     * Don't know what else to do, try getdtablesize().
-     * email other bright ideas to me. :) (whitefire)
-     */
-    return (long) getdtablesize();
-# endif /* !RLIMIT */
-#endif /* !POSIX */
+#if defined(_WIN32) || defined(WIN32)
+    return (long) FD_SETSIZE;
+#elif defined(HAVE_GETDTABLESIZE) || !defined(__STRICT_ANSI__)
+    {
+        int dt_size = getdtablesize();
+        if (dt_size > 0) {
+            return (long) dt_size;
+        }
+    }
+#endif
+
+#ifdef FD_SETSIZE
+    return (long) FD_SETSIZE;
+#else
+    return 256L;
+#endif
 }
 
 /**
