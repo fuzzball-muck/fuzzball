@@ -140,8 +140,6 @@ if [ "$USE_SSL" == "1" ]; then
                 "$GAMEDIR/data/server.pem"
         fi
     fi
-
-    PORTS="$PORTS -sport 4202"
 fi
 
 mkdir -p logs
@@ -150,4 +148,4 @@ touch $RESTARTS_LOGFILE
 echo "$(date +%Y-%m-%dT%H:%M:%S): $(who am i)" >> $RESTARTS_LOGFILE
 
 # echo "Server started at: $(date)"
-exec $SERVER -nodetach -gamedir $GAMEDIR -dbin $DBIN -dbout $DBOUT $SP0RTS $PORTS
+exec $SERVER -nodetach -gamedir $GAMEDIR -dbin $DBIN -dbout $DBOUT $SPORTS $PORTS
