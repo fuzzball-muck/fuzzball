@@ -1134,6 +1134,7 @@ db_read_object(FILE * f, dbref objno)
 
     case TYPE_PROGRAM:
         ALLOC_PROGRAM_SP(objno);
+        memset(PROGRAM_SP(objno), 0, sizeof(*(PROGRAM_SP(objno))));
         OWNER(objno) = prop_flag ? getref(f) : j;
         FLAGS(objno) &= ~INTERNAL;
         break;
