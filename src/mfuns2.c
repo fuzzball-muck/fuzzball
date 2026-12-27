@@ -1076,8 +1076,10 @@ mfn_with(MFUNARGS)
         }
     }
 
+    strcpyn(buf, buflen, ptr);
+
     free_top_mvar();
-    return ptr;
+    return buf;
 }
 
 
